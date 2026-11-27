@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070a0e">
   <title>ThreeFold Trade — Forex Terminal</title>
   <style>
     :root {
@@ -14,7 +15,7 @@
     }
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     html, body { height: 100%; }
-    body { background: var(--bg-0); color: var(--text); font-size: 12px; -webkit-font-smoothing: antialiased; overflow: hidden; font-variant-numeric: tabular-nums; }
+    body { background: var(--bg-0); color: var(--text); font-size: 12px; -webkit-font-smoothing: antialiased; overflow: hidden; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
     .mono { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 
     /* ============ AUTH ============ */
@@ -25,10 +26,10 @@
     .auth-sub { color: var(--text-2); font-size: 0.72rem; margin-bottom: 1.75rem; }
     .auth-field { margin-bottom: 0.85rem; }
     .auth-field label { display: block; font-size: 0.62rem; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.35rem; }
-    .auth-field input { width: 100%; background: var(--bg-0); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.55rem 0.75rem; color: var(--text); font-size: 0.8rem; outline: none; transition: border 0.15s; }
+    .auth-field input { width: 100%; background: var(--bg-0); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; color: var(--text); font-size: 0.85rem; outline: none; transition: border 0.15s; }
     .auth-field input:focus { border-color: var(--blue); }
     .auth-field input::placeholder { color: var(--text-4); }
-    .auth-btn { width: 100%; background: var(--blue); color: #fff; border: none; border-radius: var(--radius); padding: 0.62rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; margin-top: 0.4rem; transition: background 0.15s; }
+    .auth-btn { width: 100%; background: var(--blue); color: #fff; border: none; border-radius: var(--radius); padding: 0.7rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; margin-top: 0.4rem; transition: background 0.15s; }
     .auth-btn:hover { background: var(--blue-h); }
     .auth-switch { text-align: center; margin-top: 1.15rem; font-size: 0.72rem; color: var(--text-2); }
     .auth-switch a { color: var(--blue); font-weight: 600; cursor: pointer; margin-left: 0.25rem; }
@@ -40,14 +41,14 @@
     #terminal { display: none; height: 100vh; flex-direction: column; }
 
     .toolbar { display: flex; align-items: center; justify-content: space-between; background: var(--bg-2); border-bottom: 1px solid var(--border); height: 48px; padding: 0 16px; flex-shrink: 0; }
-    .toolbar-left { display: flex; align-items: center; gap: 20px; }
-    .brand { font-size: 0.85rem; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+    .toolbar-left { display: flex; align-items: center; gap: 20px; min-width: 0; }
+    .brand { font-size: 0.85rem; font-weight: 700; color: var(--text); letter-spacing: -0.02em; white-space: nowrap; }
     .brand span { color: var(--blue); }
     .acct-meta { display: flex; align-items: center; gap: 8px; font-size: 0.7rem; color: var(--text-2); padding-left: 20px; border-left: 1px solid var(--border); }
     .acct-meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(63,185,80,0.6); }
     .acct-meta .acct-num { color: var(--text); font-weight: 600; letter-spacing: 0.02em; }
     .acct-meta .acct-type { background: var(--bg-3); padding: 2px 6px; border-radius: 3px; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .toolbar-right { display: flex; align-items: center; gap: 16px; }
+    .toolbar-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
     .tb-balance { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
     .tb-balance .k { font-size: 0.54rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
     .tb-balance .v { font-size: 0.82rem; font-weight: 700; color: var(--text); }
@@ -60,7 +61,6 @@
 
     .main-grid { display: grid; grid-template-columns: 250px 1fr 290px; flex: 1; overflow: hidden; min-height: 0; }
     @media (max-width: 1150px) { .main-grid { grid-template-columns: 220px 1fr 260px; } }
-    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } .sidebar, .right-rail { display: none; } }
 
     /* ---- WATCHLIST ---- */
     .sidebar { background: var(--bg-2); border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
@@ -79,7 +79,7 @@
     .wl-chg.dn { color: var(--red); }
 
     /* ---- CHART COLUMN ---- */
-    .chart-col { display: flex; flex-direction: column; overflow: hidden; background: var(--bg-0); }
+    .chart-col { display: flex; flex-direction: column; overflow: hidden; background: var(--bg-0); min-width: 0; }
     .chart-header { display: flex; align-items: center; gap: 20px; padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--bg-2); flex-shrink: 0; }
     .ch-symbol { display: flex; flex-direction: column; gap: 2px; min-width: 130px; }
     .ch-sym-title { font-size: 1rem; font-weight: 700; color: var(--text); letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
@@ -136,10 +136,10 @@
     .ot-side-toggle button.active.sell { background: var(--red); border-color: var(--red); color: #fff; }
     .ot-field { display: flex; flex-direction: column; gap: 3px; }
     .ot-field label { font-size: 0.54rem; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
-    .ot-field input { background: var(--bg-0); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 0.72rem; padding: 5px 8px; outline: none; }
+    .ot-field input { background: var(--bg-0); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 0.72rem; padding: 6px 8px; outline: none; width: 100%; }
     .ot-field input:focus { border-color: var(--blue); }
     .ot-field input::placeholder { color: var(--text-4); }
-    .ot-exec { width: 100%; border: none; border-radius: 3px; padding: 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer; color: #fff; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; transition: filter 0.1s; }
+    .ot-exec { width: 100%; border: none; border-radius: 3px; padding: 9px; font-size: 0.7rem; font-weight: 700; cursor: pointer; color: #fff; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; transition: filter 0.1s; }
     .ot-exec:hover { filter: brightness(1.1); }
     .ot-exec.buy { background: var(--blue); }
     .ot-exec.sell { background: var(--red); }
@@ -166,11 +166,11 @@
     .dep-panel { padding: 12px 16px; border-bottom: 1px solid var(--border); }
     .dep-panel .panel-title { font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-3); margin-bottom: 10px; }
     .dep-row { display: flex; gap: 6px; margin-bottom: 6px; }
-    .dep-row input { flex: 1; background: var(--bg-0); border: 1px solid var(--border); border-radius: 3px; padding: 6px 10px; color: var(--text); font-size: 0.72rem; outline: none; min-width: 0; }
+    .dep-row input { flex: 1; background: var(--bg-0); border: 1px solid var(--border); border-radius: 3px; padding: 8px 10px; color: var(--text); font-size: 0.75rem; outline: none; min-width: 0; }
     .dep-row input:focus { border-color: var(--blue); }
     .dep-row input::placeholder { color: var(--text-4); }
     .dep-hint { font-size: 0.58rem; color: var(--text-3); margin-bottom: 8px; line-height: 1.4; }
-    .btn-blue, .btn-gray { border: none; border-radius: 3px; padding: 6px 12px; font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: filter 0.12s; white-space: nowrap; }
+    .btn-blue, .btn-gray { border: none; border-radius: 3px; padding: 7px 12px; font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: filter 0.12s; white-space: nowrap; }
     .btn-blue { background: var(--blue); color: #fff; }
     .btn-blue:hover { filter: brightness(1.1); }
     .btn-gray { background: var(--bg-3); color: var(--text-2); }
@@ -247,10 +247,10 @@
     .reason-badge.sl { background: rgba(248,81,73,0.12); color: var(--red); }
     .reason-badge.tp { background: rgba(63,185,80,0.12); color: var(--green); }
 
-    .bp-table .close-x { background: transparent; border: 1px solid var(--border); color: var(--text-2); border-radius: 2px; padding: 2px 8px; font-size: 0.6rem; font-weight: 600; cursor: pointer; transition: all 0.1s; }
+    .bp-table .close-x { background: transparent; border: 1px solid var(--border); color: var(--text-2); border-radius: 2px; padding: 3px 8px; font-size: 0.6rem; font-weight: 600; cursor: pointer; transition: all 0.1s; }
     .bp-table .close-x:hover { border-color: var(--red); color: var(--red); }
 
-    .bp-empty { color: var(--text-4); font-size: 0.7rem; text-align: center; padding: 32px 0; }
+    .bp-empty { color: var(--text-4); font-size: 0.7rem; text-align: center; padding: 32px 16px; }
 
     .bp-table .type-dep { color: var(--green); font-weight: 600; }
     .bp-table .type-wd { color: var(--amber); font-weight: 600; }
@@ -259,7 +259,7 @@
     .bp-table .pnl-up { color: var(--green); font-weight: 700; }
     .bp-table .pnl-dn { color: var(--red); font-weight: 700; }
 
-    .toast-message { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(50px); background: var(--bg-3); color: var(--text); padding: 10px 18px; border-radius: var(--radius); font-weight: 500; font-size: 0.72rem; box-shadow: 0 12px 40px rgba(0,0,0,0.7); border: 1px solid var(--border-2); transition: transform 0.25s ease, opacity 0.25s; opacity: 0; pointer-events: none; z-index: 999; white-space: nowrap; }
+    .toast-message { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(50px); background: var(--bg-3); color: var(--text); padding: 10px 18px; border-radius: var(--radius); font-weight: 500; font-size: 0.72rem; box-shadow: 0 12px 40px rgba(0,0,0,0.7); border: 1px solid var(--border-2); transition: transform 0.25s ease, opacity 0.25s; opacity: 0; pointer-events: none; z-index: 999; max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
     .toast-message.show { transform: translateX(-50%) translateY(0); opacity: 1; }
     .toast-message.error { border-color: rgba(248,81,73,0.5); color: var(--red); }
     .toast-message.success { border-color: rgba(63,185,80,0.5); color: var(--green); }
@@ -269,11 +269,139 @@
     ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #2f3843; }
 
+    /* ============================================================
+       PHONE / TABLET PORTRAIT — single-column, one activity at a time
+       ============================================================ */
     @media (max-width: 900px) {
-      .canvas-wrap { min-height: 260px; }
-      .bottom-panel { max-height: 200px; }
-      .chart-header { flex-wrap: wrap; gap: 12px; }
-      .ch-ba { width: 100%; justify-content: flex-start; margin-left: 0; }
+      html { height: auto; }
+      body {
+        height: auto; min-height: 100%;
+        overflow-x: hidden; overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        font-size: 13px;
+      }
+      #terminal { height: auto; min-height: 100vh; min-height: 100dvh; }
+
+      /* --- toolbar --- */
+      .toolbar { position: sticky; top: 0; z-index: 60; height: 52px; padding: 0 12px; }
+      .toolbar-left { gap: 10px; }
+      .brand { font-size: 0.88rem; }
+      .acct-meta { display: none; }
+      .toolbar-right { gap: 10px; }
+      .user-chip { display: none; }
+      .tb-balance .k { font-size: 0.5rem; }
+      .tb-balance .v { font-size: 0.9rem; }
+      .signout-btn { padding: 7px 11px; font-size: 0.66rem; }
+
+      .terminal-body { display: flex; flex-direction: column; overflow: visible; }
+      /* unwrap the grid so every section becomes a stacked flex item */
+      .main-grid { display: contents; grid-template-columns: 1fr; }
+
+      /* --- 1. watchlist: horizontal chips --- */
+      .sidebar {
+        order: 1; flex-direction: column; overflow: visible;
+        border-right: none; border-bottom: 1px solid var(--border);
+      }
+      .sidebar-header { position: static; padding: 9px 12px; }
+      .wl-head { display: none; }
+      #watchlistItems {
+        display: flex; gap: 8px; padding: 0 12px 10px;
+        overflow-x: auto; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none; scroll-snap-type: x proximity;
+      }
+      #watchlistItems::-webkit-scrollbar { display: none; }
+      .wl-row {
+        flex: 0 0 auto; display: flex; flex-direction: column;
+        align-items: flex-start; gap: 1px;
+        min-width: 92px; padding: 7px 10px;
+        border: 1px solid var(--border); border-left: 1px solid var(--border);
+        border-radius: 6px; background: var(--bg-1);
+        scroll-snap-align: start;
+      }
+      .wl-row:hover { background: var(--bg-1); }
+      .wl-row.active {
+        border-color: var(--blue); border-left: 1px solid var(--blue);
+        padding-left: 10px; background: rgba(56,139,253,0.1);
+      }
+      .wl-sym { font-size: 0.72rem; }
+      .wl-bid { text-align: left; font-size: 0.68rem; }
+      .wl-ask { display: none; }
+      .wl-chg { text-align: left; font-size: 0.6rem; }
+
+      /* --- 2. chart --- */
+      .chart-col { order: 2; overflow: visible; }
+      .chart-header { padding: 10px 12px; gap: 8px 12px; flex-wrap: wrap; }
+      .ch-symbol { min-width: 0; flex: 1 1 auto; }
+      .ch-sym-title { font-size: 0.95rem; }
+      .ch-sym-sub { font-size: 0.6rem; }
+      .ch-price { gap: 8px; }
+      .big-price { font-size: 1.45rem; }
+      .chg { font-size: 0.7rem; }
+      .ch-ba { width: 100%; margin-left: 0; gap: 6px; }
+      .ba-box { flex: 1 1 0; min-width: 0; padding: 5px 8px; }
+      .ba-box .v { font-size: 0.72rem; }
+
+      .tf-strip { padding: 8px 12px; gap: 4px; row-gap: 8px; }
+      .tf-btn { padding: 6px 10px; font-size: 0.66rem; }
+      .tf-div { display: none; }
+      .quick-trade { margin-left: auto; gap: 4px; }
+      .qt-btn { padding: 8px 12px; gap: 6px; }
+      .qt-btn .l { font-size: 0.64rem; }
+      .qt-btn .p { font-size: 0.62rem; }
+
+      .canvas-wrap { flex: none; height: 270px; min-height: 270px; }
+      .ohlc-overlay { top: 6px; left: 8px; gap: 9px; font-size: 0.56rem; padding: 3px 6px; }
+      .order-ticket { top: 8px; left: 8px; right: 8px; width: auto; max-width: 340px; margin: 0 auto; }
+
+      .chart-bottom-bar { padding: 6px 12px; font-size: 0.58rem; }
+      .legend { gap: 12px; }
+
+      /* --- 3. activity panel (positions / history / transactions) --- */
+      .bottom-panel {
+        order: 3; max-height: none; flex-shrink: 0;
+        margin-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      }
+      .bp-tabs {
+        position: sticky; top: 52px; z-index: 50;
+        padding: 0 4px; box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      }
+      .bp-tab {
+        flex: 1 1 0; justify-content: center;
+        padding: 13px 4px; font-size: 0.66rem; gap: 5px;
+      }
+      .bp-tab .count { font-size: 0.54rem; padding: 1px 5px; }
+      .bp-content { flex: none; overflow: visible; }
+      .bp-summary { gap: 14px 18px; padding: 9px 12px; }
+      .bp-summary .stat .k { font-size: 0.52rem; }
+      .bp-summary .stat .v { font-size: 0.7rem; }
+      .bp-table { font-size: 0.64rem; }
+      .bp-table th { padding: 8px 8px; font-size: 0.52rem; }
+      .bp-table td { padding: 9px 8px; }
+      .bp-table th:first-child, .bp-table td:first-child { padding-left: 12px; }
+      .bp-table th:last-child, .bp-table td:last-child { padding-right: 12px; }
+      .bp-empty { padding: 28px 16px; }
+      /* trim wide tables so they fit a phone without sideways scrolling */
+      .tbl-pos th:nth-child(5), .tbl-pos td:nth-child(5),
+      .tbl-pos th:nth-child(6), .tbl-pos td:nth-child(6) { display: none; }
+      .tbl-hist th:nth-child(3), .tbl-hist td:nth-child(3),
+      .tbl-hist th:nth-child(8), .tbl-hist td:nth-child(8) { display: none; }
+
+      /* --- 4. account / funding / recent activity --- */
+      .right-rail { order: 4; border-left: none; border-top: 1px solid var(--border); overflow: visible; }
+      .acct-panel { display: grid; grid-template-columns: 1fr 1fr; }
+      .acct-header { grid-column: 1 / -1; padding: 11px 12px; }
+      .acct-row { padding: 8px 12px; }
+      .acct-row.highlight { grid-column: 1 / -1; padding: 12px; }
+      .acct-row .v.xl { font-size: 1.3rem; }
+      .acct-divider { display: none; }
+      .dep-panel, .activity-panel { padding: 12px; }
+      .activity-feed { max-height: none; }
+    }
+
+    @media (max-width: 380px) {
+      .bp-tab { font-size: 0.6rem; padding: 12px 2px; }
+      .bp-tab .count { display: none; }
+      .wl-row { min-width: 84px; }
     }
   </style>
 </head>
@@ -374,9 +502,9 @@
                 <button id="otBuy" class="active buy">Buy</button>
                 <button id="otSell" class="sell">Sell</button>
               </div>
-              <div class="ot-field"><label>Volume (lot)</label><input type="number" id="lotSize" value="0.10" min="0.01" max="10" step="0.01"></div>
-              <div class="ot-field"><label>Stop Loss</label><input type="number" id="slInput" placeholder="—" step="0.00001"></div>
-              <div class="ot-field"><label>Take Profit</label><input type="number" id="tpInput" placeholder="—" step="0.00001"></div>
+              <div class="ot-field"><label>Volume (lot)</label><input type="number" id="lotSize" value="0.10" min="0.01" max="10" step="0.01" inputmode="decimal"></div>
+              <div class="ot-field"><label>Stop Loss</label><input type="number" id="slInput" placeholder="—" step="0.00001" inputmode="decimal"></div>
+              <div class="ot-field"><label>Take Profit</label><input type="number" id="tpInput" placeholder="—" step="0.00001" inputmode="decimal"></div>
               <button class="ot-exec buy" id="otExecBtn">Buy 0.10 EUR/USD</button>
             </div>
           </div>
@@ -407,7 +535,7 @@
         <div class="dep-panel">
           <div class="panel-title">Funding</div>
           <div class="dep-row">
-            <input type="number" id="depositAmount" placeholder="Deposit USD" min="10" step="0.01" value="10.00">
+            <input type="number" id="depositAmount" placeholder="Deposit USD" min="10" step="0.01" value="10.00" inputmode="decimal">
             <button class="btn-blue" id="depositBtn">Deposit</button>
           </div>
           <div class="dep-hint">Min $10.00 · Deposited: <strong id="totalDepositedDisplay" style="color:var(--text-2)">$0.00</strong> · Withdraw anytime</div>
@@ -420,7 +548,7 @@
           </div>
 
           <div class="dep-row" style="margin-top:6px">
-            <input type="number" id="withdrawAmount" placeholder="Withdraw USD" min="0.01" step="0.01" value="50.00">
+            <input type="number" id="withdrawAmount" placeholder="Withdraw USD" min="0.01" step="0.01" value="50.00" inputmode="decimal">
             <button class="btn-gray" id="withdrawBtn" disabled>Withdraw</button>
           </div>
         </div>
@@ -481,7 +609,8 @@
 
     let currentUserEmail = null, totalDeposited = 0, balance = 0;
     let transactions = [], openPositions = [], closedPositions = [];
-    let positionIdCounter = 1, activeSymbol = 'EUR/USD', currentOrderSide = 'buy', activeBottomTab = null;
+    let positionIdCounter = 1, activeSymbol = 'EUR/USD', currentOrderSide = 'buy';
+    let activeBottomTab = 'positions';           /* one activity is ALWAYS visible */
     let watchState = [], watchlistIntervalId = null;
     let lastTxCount = 0;
 
@@ -509,7 +638,7 @@
     const totalDepositedDisplay = $('totalDepositedDisplay');
     const depositAmount = $('depositAmount'), withdrawAmount = $('withdrawAmount');
     const depositBtn = $('depositBtn'), withdrawBtn = $('withdrawBtn');
-    const tillReveal = $('tillReveal'), confirmDepositBtn = $('confirmDepositBtn');
+    const confirmDepositBtn = $('confirmDepositBtn');
 
     const chartCanvas = $('chartCanvas'), chartCtx = chartCanvas.getContext('2d');
     const chartUpdated = $('chartUpdated');
@@ -614,7 +743,7 @@
           openPositions.reduce((m, p) => Math.max(m, p.id || 0), 0),
           closedPositions.reduce((m, p) => Math.max(m, p.id || 0), 0)
         ) + 1;
-        activeBottomTab = null;
+        activeBottomTab = 'positions';     /* exactly one activity visible by default */
         lastTxCount = transactions.length;
 
         topUserName.textContent = user.name || 'Trader';
@@ -632,8 +761,8 @@
 
         buildWatchlist();
         selectInstrument('EUR/USD', true);
-        document.querySelectorAll('.bp-tab').forEach(t => t.classList.remove('active'));
-        bpContent.innerHTML = '';
+
+        document.querySelectorAll('.bp-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === activeBottomTab));
         refreshUI();
 
         showToast(`Welcome, ${user.name || 'trader'}`, false, true);
@@ -733,12 +862,9 @@
       feed.innerHTML = html;
     }
 
-    // ============ BOTTOM PANEL ============
+    // ============ BOTTOM PANEL (one activity at a time) ============
     function renderBottomPanel() {
-      if (!activeBottomTab) {
-        bpContent.innerHTML = '';
-        return;
-      }
+      if (!activeBottomTab) { bpContent.innerHTML = ''; return; }
       if (activeBottomTab === 'positions') renderPositionsTable();
       else if (activeBottomTab === 'history') renderHistoryTable();
       else if (activeBottomTab === 'transactions') renderTransactionsTable();
@@ -746,7 +872,7 @@
 
     function renderPositionsTable() {
       if (openPositions.length === 0) {
-        bpContent.innerHTML = '<div class="bp-empty">No open positions. Click Buy or Sell to open a trade.</div>';
+        bpContent.innerHTML = '<div class="bp-empty">No open positions. Tap Buy or Sell to open a trade.</div>';
         return;
       }
       const totalPnl = openPositions.reduce((s, p) => s + calculatePnl(p), 0);
@@ -759,7 +885,7 @@
         <div class="stat"><span class="k">Margin Used</span><span class="v neutral">$${money(totalMargin)}</span></div>
       </div>`;
 
-      html += `<table class="bp-table"><thead><tr>
+      html += `<table class="bp-table tbl-pos"><thead><tr>
         <th>Symbol</th><th>Side</th><th class="num">Volume</th><th class="num">Open Price</th>
         <th class="num">Stop Loss</th><th class="num">Take Profit</th><th class="num">P&amp;L</th><th></th>
       </tr></thead><tbody>`;
@@ -839,7 +965,7 @@
         <div class="stat"><span class="k">W / L</span><span class="v neutral">${wins} / ${losses}</span></div>
       </div>`;
 
-      html += `<table class="bp-table"><thead><tr>
+      html += `<table class="bp-table tbl-hist"><thead><tr>
         <th>Symbol</th><th>Side</th><th class="num">Volume</th><th class="num">Open</th>
         <th class="num">Close</th><th class="num">P&amp;L</th><th>Reason</th><th>Closed At</th>
       </tr></thead><tbody>`;
@@ -870,7 +996,7 @@
         bpContent.innerHTML = '<div class="bp-empty">No transactions yet. Deposits, withdrawals, and trades will appear here.</div>';
         return;
       }
-      let html = `<table class="bp-table"><thead><tr>
+      let html = `<table class="bp-table tbl-tx"><thead><tr>
         <th>Type</th><th>Symbol / Detail</th><th class="num">Amount</th><th>Time</th>
       </tr></thead><tbody>`;
       const sorted = [...transactions].sort((a, b) => b.time - a.time);
@@ -1349,7 +1475,8 @@
     // ============ ORDER TICKET ============
     function openOrderTicket(side) {
       currentOrderSide = side; updateOrderTicketSide();
-      orderTicket.classList.add('show'); lotSize.focus(); lotSize.select();
+      orderTicket.classList.add('show');
+      if (window.innerWidth > 900) { lotSize.focus(); lotSize.select(); }
     }
     function updateOrderTicketSide() {
       if (currentOrderSide === 'buy') {
@@ -1369,7 +1496,7 @@
       clearCurrentUser();
       currentUserEmail = null; totalDeposited = 0; balance = 0;
       transactions = []; openPositions = []; closedPositions = [];
-      activeBottomTab = null;
+      activeBottomTab = 'positions';
       lastTxCount = 0;
       if (chartState.intervalId) { clearInterval(chartState.intervalId); chartState.intervalId = null; }
       if (watchlistIntervalId) { clearInterval(watchlistIntervalId); watchlistIntervalId = null; }
@@ -1425,15 +1552,11 @@
         resizeChartCanvas(); startChart(); renderWatchlist();
       });
 
+      /* One activity visible at a time — tapping a tab swaps it, never hides it */
       document.querySelectorAll('.bp-tab').forEach(tab => {
         tab.addEventListener('click', () => {
           const clickedTab = tab.dataset.tab;
-          if (activeBottomTab === clickedTab) {
-            activeBottomTab = null;
-            tab.classList.remove('active');
-            bpContent.innerHTML = '';
-            return;
-          }
+          if (activeBottomTab === clickedTab) return;
           document.querySelectorAll('.bp-tab').forEach(t => t.classList.remove('active'));
           tab.classList.add('active');
           activeBottomTab = clickedTab;
@@ -1443,6 +1566,11 @@
 
       window.addEventListener('resize', () => {
         if (terminal.style.display === 'flex') { resizeChartCanvas(); drawChart(); }
+      });
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          if (terminal.style.display === 'flex') { resizeChartCanvas(); drawChart(); }
+        }, 250);
       });
 
       const savedEmail = getCurrentUserEmail();
