@@ -246,6 +246,7 @@
     .reason-badge.manual { background: var(--bg-3); color: var(--text-2); }
     .reason-badge.sl { background: rgba(248,81,73,0.12); color: var(--red); }
     .reason-badge.tp { background: rgba(63,185,80,0.12); color: var(--green); }
+    .reason-badge.margin { background: rgba(210,153,34,0.12); color: var(--amber); }
 
     .bp-table .close-x { background: transparent; border: 1px solid var(--border); color: var(--text-2); border-radius: 2px; padding: 3px 8px; font-size: 0.6rem; font-weight: 600; cursor: pointer; transition: all 0.1s; }
     .bp-table .close-x:hover { border-color: var(--red); color: var(--red); }
@@ -613,6 +614,7 @@
     let activeBottomTab = 'positions';           /* one activity is ALWAYS visible */
     let watchState = [], watchlistIntervalId = null;
     let lastTxCount = 0;
+    let stopOutLock = false;
 
     const $ = id => document.getElementById(id);
     const authScreen = $('authScreen'), terminal = $('terminal');
@@ -745,6 +747,7 @@
         ) + 1;
         activeBottomTab = 'positions';     /* exactly one activity visible by default */
         lastTxCount = transactions.length;
+        stopOutLock = false;
 
         topUserName.textContent = user.name || 'Trader';
         topAvatar.textContent = (user.name || 'U').charAt(0).toUpperCase();
@@ -974,8 +977,16 @@
         const pnl = pos.pnl || 0;
         const pnlCls = pnl >= 0 ? 'up' : 'dn';
         const reason = pos.closeReason || 'manual';
-        const reasonLabel = reason === 'SL' ? 'Stop Loss' : reason === 'TP' ? 'Take Profit' : 'Manual';
-        const reasonCls = reason === 'SL' ? 'sl' : reason === 'TP' ? 'tp' : 'manual';
+        const reasonLabel =
+          reason === 'SL' ? 'Stop Loss' :
+          reason === 'TP' ? 'Take Profit' :
+          reason === 'MARGIN_CALL' ? 'Stop Out' :
+          'Manual';
+        const reasonCls =
+          reason === 'SL' ? 'sl' :
+          reason === 'TP' ? 'tp' :
+          reason === 'MARGIN_CALL' ? 'margin' :
+          'manual';
         html += `<tr class="pos-closed">
           <td class="sym">${pos.symbol}</td>
           <td><span class="side-${pos.side}">${pos.side === 'buy' ? 'BUY' : 'SELL'}</span></td>
@@ -1086,6 +1097,7 @@
           updatePriceHeader(); updateOverlay();
           updateAccountLive();
           checkSlTp();
+          checkStopOut();
           updatePositionsLive();
           drawChart();
         } catch (err) { console.error('Chart tick error:', err); }
@@ -1272,6 +1284,66 @@
       for (const t of triggered) closePosition(t.pos.id, t.reason, t.exitPrice);
     }
 
+    // ============ STOP OUT / MARGIN CALL ============
+    // If equity (balance + used margin + floating P&L) reaches zero or below,
+    // force-close every open position and reset the account balance to $0.00.
+    function checkStopOut() {
+      if (stopOutLock || openPositions.length === 0) return;
+
+      const usedMargin = openPositions.reduce((s, p) => s + p.margin, 0);
+      const floatingPnl = openPositions.reduce((s, p) => s + calculatePnl(p), 0);
+      const equity = balance + usedMargin + floatingPnl;
+
+      if (equity > 0) return;
+
+      stopOutLock = true;
+      try {
+        const positionsToClose = [...openPositions];
+
+        for (const pos of positionsToClose) {
+          const inst = INSTRUMENTS[pos.symbol];
+          if (!inst) continue;
+
+          const live = getLivePriceFor(pos.symbol);
+          const basePrice = live != null ? live : pos.entryPrice;
+          const closePrice = pos.side === 'buy'
+            ? basePrice - inst.spread
+            : basePrice + inst.spread;
+
+          const priceDiff = pos.side === 'buy'
+            ? (closePrice - pos.entryPrice)
+            : (pos.entryPrice - closePrice);
+
+          const pnl = priceDiff * pos.lot * inst.contract;
+
+          closedPositions.push({
+            ...pos,
+            closePrice,
+            pnl,
+            closeTime: Date.now(),
+            closeReason: 'MARGIN_CALL'
+          });
+
+          transactions.push({
+            type: pos.side === 'buy' ? 'trade-buy-close' : 'trade-sell-close',
+            amount: pnl,
+            symbol: pos.symbol,
+            time: Date.now()
+          });
+        }
+
+        // Force account to zero after stop-out
+        openPositions = [];
+        balance = 0;
+
+        refreshUI();
+        drawChart();
+        showToast('Stop out triggered. Positions closed and balance reset to $0.00.', true);
+      } finally {
+        stopOutLock = false;
+      }
+    }
+
     function selectInstrument(symbol, silent) {
       if (!INSTRUMENTS[symbol]) return;
       if (symbol === activeSymbol && !silent) return;
@@ -1336,6 +1408,7 @@
       }
       updateAccountLive();
       checkSlTp();
+      checkStopOut();
       updatePositionsLive();
     }
 
@@ -1498,6 +1571,7 @@
       transactions = []; openPositions = []; closedPositions = [];
       activeBottomTab = 'positions';
       lastTxCount = 0;
+      stopOutLock = false;
       if (chartState.intervalId) { clearInterval(chartState.intervalId); chartState.intervalId = null; }
       if (watchlistIntervalId) { clearInterval(watchlistIntervalId); watchlistIntervalId = null; }
       chartState.range = '1m';
