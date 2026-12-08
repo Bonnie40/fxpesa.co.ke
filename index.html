@@ -141,6 +141,7 @@
     .ot-field input { background: var(--bg-0); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 0.72rem; padding: 6px 8px; outline: none; width: 100%; }
     .ot-field input:focus { border-color: var(--blue); }
     .ot-field input::placeholder { color: var(--text-4); }
+    .ot-field input[readonly] { opacity: 0.75; cursor: not-allowed; }
     .ot-exec { width: 100%; border: none; border-radius: 3px; padding: 9px; font-size: 0.7rem; font-weight: 700; cursor: pointer; color: #fff; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; transition: filter 0.1s; }
     .ot-exec:hover { filter: brightness(1.1); }
     .ot-exec.buy { background: var(--blue); }
@@ -519,7 +520,7 @@
                 <button id="otBuy" class="active buy">Buy</button>
                 <button id="otSell" class="sell">Sell</button>
               </div>
-              <div class="ot-field"><label>Volume (lot)</label><input type="number" id="lotSize" value="0.10" min="0.01" max="10" step="0.01" inputmode="decimal"></div>
+              <div class="ot-field"><label>Volume (lot) — max from balance</label><input type="number" id="lotSize" value="0.10" min="0.01" max="10" step="0.01" inputmode="decimal" readonly></div>
               <div class="ot-field"><label>Stop Loss</label><input type="number" id="slInput" placeholder="—" step="0.00001" inputmode="decimal"></div>
               <div class="ot-field"><label>Take Profit</label><input type="number" id="tpInput" placeholder="—" step="0.00001" inputmode="decimal"></div>
               <button class="ot-exec buy" id="otExecBtn">Buy 0.10 EUR/USD</button>
@@ -743,6 +744,18 @@
       if (netLots > 0) return -1;
       if (netLots < 0) return 1;
       return 0;
+    }
+
+    // ============ MAX LOT FROM BALANCE ============
+    // 1 lot = $1000 margin. Free balance is `balance`.
+    // Return the largest lot size (multiples of 0.01) that can be opened with the free balance,
+    // capped at 10 lots. Returns 0 if balance < 10 (min 0.01 lot).
+    function getMaxLot() {
+      const available = Math.max(0, balance);
+      const rawLots = Math.floor(available / 10); // number of 0.01 lots
+      if (rawLots < 1) return 0;
+      const lot = Math.min(10, rawLots / 100);
+      return Math.round(lot * 100) / 100; // 2 decimals
     }
 
     // ============ AUTH ============
@@ -1572,12 +1585,19 @@
 
     function openPosition(side) {
       if (!currentUserEmail) return false;
-      let lot = parseFloat(lotSize.value);
-      if (isNaN(lot) || lot <= 0) { showToast('Enter a valid lot size.', true); return false; }
-      lot = Math.round(lot * 100) / 100;
-      if (lot < 0.01 || lot > 10) { showToast('Lot must be between 0.01 and 10.', true); return false; }
+
+      // Use all available free balance as margin: compute max lot from balance.
+      let lot = getMaxLot();
+      if (lot < 0.01) {
+        showToast(`Insufficient balance. Minimum $10 required to open a trade.`, true);
+        return false;
+      }
       const margin = lot * 1000;
-      if (balance < margin) { showToast(`Insufficient margin. Need $${money(margin)}.`, true); return false; }
+      if (balance < margin) {
+        showToast(`Insufficient margin. Need $${money(margin)}.`, true);
+        return false;
+      }
+
       const inst = currentInst();
       const entry = side === 'buy' ? chartState.currentPrice + inst.spread : chartState.currentPrice;
       let sl = null, tp = null;
@@ -1662,19 +1682,24 @@
 
     // ============ ORDER TICKET ============
     function openOrderTicket(side) {
-      currentOrderSide = side; updateOrderTicketSide();
+      currentOrderSide = side;
+      // Auto-fill the max lot from balance and make it read-only
+      const maxLot = getMaxLot();
+      lotSize.value = maxLot.toFixed(2);
+      updateOrderTicketSide();
       orderTicket.classList.add('show');
-      if (window.innerWidth > 900) { lotSize.focus(); lotSize.select(); }
+      if (window.innerWidth > 900) { slInput.focus(); }
     }
     function updateOrderTicketSide() {
+      const maxLot = getMaxLot();
       if (currentOrderSide === 'buy') {
         otBuy.classList.add('active'); otSell.classList.remove('active');
         otExecBtn.className = 'ot-exec buy';
-        otExecBtn.textContent = `Buy ${parseFloat(lotSize.value || 0.10).toFixed(2)} ${activeSymbol}`;
+        otExecBtn.textContent = `Buy ${maxLot.toFixed(2)} ${activeSymbol}`;
       } else {
         otSell.classList.add('active'); otBuy.classList.remove('active');
         otExecBtn.className = 'ot-exec sell';
-        otExecBtn.textContent = `Sell ${parseFloat(lotSize.value || 0.10).toFixed(2)} ${activeSymbol}`;
+        otExecBtn.textContent = `Sell ${maxLot.toFixed(2)} ${activeSymbol}`;
       }
     }
 
@@ -1730,7 +1755,7 @@
       otClose.addEventListener('click', () => orderTicket.classList.remove('show'));
       otBuy.addEventListener('click', () => { currentOrderSide = 'buy'; updateOrderTicketSide(); });
       otSell.addEventListener('click', () => { currentOrderSide = 'sell'; updateOrderTicketSide(); });
-      lotSize.addEventListener('input', updateOrderTicketSide);
+      lotSize.addEventListener('input', updateOrderTicketSide); // read-only, but keep for safety
       otExecBtn.addEventListener('click', () => {
         if (openPosition(currentOrderSide)) orderTicket.classList.remove('show');
       });
