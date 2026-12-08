@@ -52,10 +52,12 @@
     .tb-balance { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
     .tb-balance .k { font-size: 0.54rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
     .tb-balance .v { font-size: 0.82rem; font-weight: 700; color: var(--text); }
-    .user-chip { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--text); }
+    .user-chip { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; color: var(--text); cursor: pointer; border-radius: 20px; padding: 2px 4px; transition: background 0.15s; }
+    .user-chip:hover { background: var(--bg-3); }
     .user-chip .av { width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.65rem; }
     .signout-btn { background: transparent; border: 1px solid var(--border); color: var(--text-2); border-radius: var(--radius); padding: 5px 10px; font-size: 0.66rem; cursor: pointer; transition: all 0.15s; }
     .signout-btn:hover { border-color: var(--red); color: var(--red); }
+    .signout-btn.profile:hover { border-color: var(--blue); color: var(--blue); }
 
     .terminal-body { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
 
@@ -265,6 +267,18 @@
     .toast-message.error { border-color: rgba(248,81,73,0.5); color: var(--red); }
     .toast-message.success { border-color: rgba(63,185,80,0.5); color: var(--green); }
 
+    /* ============ PROFILE MODAL ============ */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 1.25rem; z-index: 500; }
+    .modal-backdrop.show { display: flex; }
+    .modal-card { background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 6px; width: 100%; max-width: 400px; box-shadow: 0 24px 70px rgba(0,0,0,0.75); max-height: calc(100vh - 2.5rem); max-height: calc(100dvh - 2.5rem); overflow-y: auto; animation: fadeIn 0.15s ease; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); position: sticky; top: 0; background: var(--bg-2); z-index: 1; }
+    .modal-close { background: transparent; border: none; color: var(--text-3); font-size: 1.15rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+    .modal-close:hover { color: var(--red); }
+    .modal-body { padding: 14px 16px 16px; }
+    .modal-body .auth-field input:disabled { opacity: 0.55; cursor: not-allowed; }
+    .modal-divider { display: flex; align-items: center; gap: 8px; font-size: 0.56rem; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.07em; margin: 16px 0 12px; }
+    .modal-divider::before, .modal-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
@@ -288,7 +302,7 @@
       .toolbar-left { gap: 10px; }
       .brand { font-size: 0.88rem; }
       .acct-meta { display: none; }
-      .toolbar-right { gap: 10px; }
+      .toolbar-right { gap: 8px; }
       .user-chip { display: none; }
       .tb-balance .k { font-size: 0.5rem; }
       .tb-balance .v { font-size: 0.9rem; }
@@ -403,6 +417,7 @@
       .bp-tab { font-size: 0.6rem; padding: 12px 2px; }
       .bp-tab .count { display: none; }
       .wl-row { min-width: 84px; }
+      .signout-btn { padding: 7px 8px; font-size: 0.62rem; }
     }
   </style>
 </head>
@@ -444,7 +459,8 @@
     </div>
     <div class="toolbar-right">
       <div class="tb-balance"><span class="k">Balance</span><span class="v" id="tbBalance">$0.00</span></div>
-      <div class="user-chip"><div class="av" id="topAvatar">U</div><span id="topUserName">Trader</span></div>
+      <div class="user-chip" id="userChip" title="Edit profile"><div class="av" id="topAvatar">U</div><span id="topUserName">Trader</span></div>
+      <button class="signout-btn profile" id="profileBtn" title="Edit profile">Profile</button>
       <button class="signout-btn" id="logoutBtn">Sign out</button>
     </div>
   </div>
@@ -574,6 +590,30 @@
 
 <div class="toast-message" id="toast"></div>
 
+<!-- ============ PROFILE MODAL ============ -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>My Profile</span>
+      <button class="modal-close" id="profileClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="profileError" class="auth-error"></div>
+
+      <div class="auth-field"><label>Email</label><input type="email" id="profileEmail" disabled></div>
+      <div class="auth-field"><label>Full name</label><input type="text" id="profileName" placeholder="John Doe" autocomplete="name"></div>
+
+      <div class="modal-divider">Change password</div>
+
+      <div class="auth-field"><label>Current password</label><input type="password" id="profileCurrentPw" placeholder="Required to change password" autocomplete="current-password"></div>
+      <div class="auth-field"><label>New password</label><input type="password" id="profileNewPw" placeholder="Min. 6 characters" autocomplete="new-password"></div>
+      <div class="auth-field"><label>Confirm new password</label><input type="password" id="profileConfirmPw" placeholder="Repeat new password" autocomplete="new-password"></div>
+
+      <button class="auth-btn" id="profileSaveBtn">Save changes</button>
+    </div>
+  </div>
+</div>
+
 <script>
   (function() {
     const MIN_DEPOSIT = 10.00;
@@ -652,6 +692,13 @@
 
     const bpContent = $('bpContent');
     const tabPosCount = $('tabPosCount'), tabHistCount = $('tabHistCount'), tabTxCount = $('tabTxCount');
+
+    /* ---- profile modal refs ---- */
+    const profileModal = $('profileModal'), profileError = $('profileError');
+    const profileName = $('profileName'), profileEmail = $('profileEmail');
+    const profileCurrentPw = $('profileCurrentPw'), profileNewPw = $('profileNewPw'), profileConfirmPw = $('profileConfirmPw');
+    const profileBtn = $('profileBtn'), userChip = $('userChip');
+    const profileClose = $('profileClose'), profileSaveBtn = $('profileSaveBtn');
 
     function money(a) { return Number(a).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function fmtPnl(pnl) { return (pnl >= 0 ? '+' : '-') + '$' + money(Math.abs(pnl)); }
@@ -788,6 +835,74 @@
         users[currentUserEmail].closedPositions = closedPositions;
         saveUsers(users);
       } catch (e) { console.error('Save state error:', e); }
+    }
+
+    // ============ PROFILE (name + password) ============
+    function openProfileModal() {
+      if (!currentUserEmail) return;
+      const user = getUsers()[currentUserEmail];
+      if (!user) { showToast('Account could not be loaded.', true); return; }
+      profileEmail.value = currentUserEmail;
+      profileName.value = user.name || '';
+      profileCurrentPw.value = '';
+      profileNewPw.value = '';
+      profileConfirmPw.value = '';
+      clearAuthError(profileError);
+      profileModal.classList.add('show');
+      if (window.innerWidth > 900) { profileName.focus(); profileName.select(); }
+    }
+
+    function closeProfileModal() {
+      profileModal.classList.remove('show');
+      clearAuthError(profileError);
+    }
+
+    function saveProfile() {
+      if (!currentUserEmail) return;
+      clearAuthError(profileError);
+
+      const users = getUsers();
+      const user = users[currentUserEmail];
+      if (!user) { showAuthError(profileError, 'Account could not be loaded.'); return; }
+
+      const newName = profileName.value.trim();
+      const currentPw = profileCurrentPw.value;
+      const newPw = profileNewPw.value;
+      const confirmPw = profileConfirmPw.value;
+
+      if (!newName) { showAuthError(profileError, 'Enter your full name.'); return; }
+
+      const wantsPasswordChange = (currentPw !== '' || newPw !== '' || confirmPw !== '');
+      let changed = false;
+
+      if (wantsPasswordChange) {
+        if (currentPw === '') { showAuthError(profileError, 'Enter your current password.'); return; }
+        if (user.password !== currentPw) { showAuthError(profileError, 'Current password is incorrect.'); return; }
+        if (newPw === '' || confirmPw === '') { showAuthError(profileError, 'Fill in both new password fields.'); return; }
+        if (newPw.length < 6) { showAuthError(profileError, 'New password must be at least 6 characters.'); return; }
+        if (newPw !== confirmPw) { showAuthError(profileError, 'New passwords do not match.'); return; }
+        if (newPw === user.password) { showAuthError(profileError, 'New password must be different from the current one.'); return; }
+        user.password = newPw;
+        changed = true;
+      }
+
+      if (newName !== (user.name || '')) { user.name = newName; changed = true; }
+
+      if (!changed) { showAuthError(profileError, 'No changes to save.'); return; }
+
+      try {
+        saveUsers(users);
+      } catch (e) {
+        console.error('Save profile error:', e);
+        showAuthError(profileError, 'Could not save changes. Please try again.');
+        return;
+      }
+
+      topUserName.textContent = user.name || 'Trader';
+      topAvatar.textContent = (user.name || 'U').charAt(0).toUpperCase();
+
+      closeProfileModal();
+      showToast(wantsPasswordChange ? 'Profile and password updated.' : 'Profile updated.', false, true);
     }
 
     // ============ ACCOUNT LIVE UPDATE ============
@@ -1566,6 +1681,7 @@
     // ============ LOGOUT ============
     function handleLogout() {
       if (currentUserEmail) saveState();
+      closeProfileModal();
       clearCurrentUser();
       currentUserEmail = null; totalDeposited = 0; balance = 0;
       transactions = []; openPositions = []; closedPositions = [];
@@ -1595,6 +1711,19 @@
       $('signupName').addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); handleSignup(); } });
       $('signupEmail').addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); handleSignup(); } });
       $('signupPassword').addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); handleSignup(); } });
+
+      /* ---- profile modal wiring ---- */
+      profileBtn.addEventListener('click', openProfileModal);
+      userChip.addEventListener('click', openProfileModal);
+      profileClose.addEventListener('click', closeProfileModal);
+      profileSaveBtn.addEventListener('click', saveProfile);
+      profileModal.addEventListener('click', e => { if (e.target === profileModal) closeProfileModal(); });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && profileModal.classList.contains('show')) closeProfileModal();
+      });
+      [profileName, profileCurrentPw, profileNewPw, profileConfirmPw].forEach(inp => {
+        inp.addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); saveProfile(); } });
+      });
 
       buyBtn.addEventListener('click', () => openOrderTicket('buy'));
       sellBtn.addEventListener('click', () => openOrderTicket('sell'));
